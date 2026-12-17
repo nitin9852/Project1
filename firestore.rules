@@ -1,0 +1,431 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /test/connection {
+      allow get: if request.time is timestamp;
+      allow list, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidPrincipalConfig(data) {
+      return data.keys().hasAll(['id', 'username', 'displayName', 'passwordHash', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'username', 'displayName', 'passwordHash', 'updatedAt'])
+        && data.id == 'principal'
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 60
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.passwordHash is string && data.passwordHash.size() >= 16 && data.passwordHash.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPortalAccount(data) {
+      return data.keys().hasAll([
+          'accountKey', 'role', 'targetId', 'assignedClass', 'displayName', 'secretHash', 'active', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'accountKey', 'role', 'targetId', 'assignedClass', 'displayName', 'secretHash', 'active', 'updatedAt'
+        ])
+        && isValidId(data.accountKey)
+        && data.role in ['principal', 'supervisor', 'teacher', 'student']
+        && isValidId(data.targetId)
+        && data.assignedClass is string && data.assignedClass.size() <= 20
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.secretHash is string && data.secretHash.size() >= 16 && data.secretHash.size() <= 128
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserSession(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'role', 'targetId', 'assignedClass',
+          'accountKey', 'sessionProof', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'role', 'targetId', 'assignedClass',
+          'accountKey', 'sessionProof', 'active', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 1 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['principal', 'supervisor', 'teacher', 'student']
+        && isValidId(data.targetId)
+        && data.assignedClass is string && data.assignedClass.size() <= 20
+        && isValidId(data.accountKey)
+        && data.sessionProof is string && data.sessionProof.size() <= 128
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolClass(data) {
+      return data.keys().hasAll(['id', 'name', 'divs', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'divs', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 20
+        && data.divs is list && data.divs.size() <= 20
+        && (data.divs.size() == 0 || (data.divs[0] is string && data.divs[0].size() >= 1 && data.divs[0].size() <= 6))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupervisor(data) {
+      return data.keys().hasAll(['id', 'name', 'username', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'username', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 60 && data.username.matches('^[a-z0-9_.\\-]+$')
+        && data.active is bool
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacher(data) {
+      return data.keys().hasAll(['id', 'name', 'username', 'assignedClass', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'username', 'assignedClass', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 60 && data.username.matches('^[a-z0-9_.\\-]+$')
+        && data.assignedClass is string && data.assignedClass.size() <= 20
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'id', 'grNo', 'username', 'uidNo', 'penNo', 'name', 'cls', 'div', 'classDiv',
+          'dob', 'admNo', 'fatherName', 'motherName', 'mobile', 'mobile2', 'address',
+          'photo', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'grNo', 'username', 'uidNo', 'penNo', 'name', 'cls', 'div', 'classDiv',
+          'dob', 'admNo', 'fatherName', 'motherName', 'mobile', 'mobile2', 'address',
+          'photo', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.grNo is string && data.grNo.size() >= 1 && data.grNo.size() <= 40
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 60 && data.username.matches('^[A-Z0-9_\\-]+$')
+        && data.uidNo is string && data.uidNo.size() <= 40
+        && data.penNo is string && data.penNo.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.cls is string && data.cls.size() >= 1 && data.cls.size() <= 16
+        && data.div is string && data.div.size() >= 1 && data.div.size() <= 6
+        && data.classDiv is string && data.classDiv.size() >= 1 && data.classDiv.size() <= 20
+        && data.dob is string && data.dob.size() <= 20
+        && data.admNo is string && data.admNo.size() <= 40
+        && data.fatherName is string && data.fatherName.size() <= 100
+        && data.motherName is string && data.motherName.size() <= 100
+        && data.mobile is string && data.mobile.size() <= 20
+        && data.mobile2 is string && data.mobile2.size() <= 20
+        && data.address is string && data.address.size() <= 240
+        && data.photo is string && data.photo.size() <= 45000
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubject(data) {
+      return data.keys().hasAll(['id', 'cls', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'cls', 'name', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.cls is string && data.cls.size() >= 1 && data.cls.size() <= 20
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceRecord(data) {
+      return data.keys().hasAll([
+          'id', 'sid', 'studentName', 'classDiv', 'date', 'ok',
+          'markedBy', 'markedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'sid', 'studentName', 'classDiv', 'date', 'ok',
+          'markedBy', 'markedByName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.sid)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.classDiv is string && data.classDiv.size() >= 1 && data.classDiv.size() <= 20
+        && isValidDateStr(data.date)
+        && data.ok is bool
+        && data.markedBy is string && data.markedBy.size() >= 1 && data.markedBy.size() <= 128
+        && data.markedByName is string && data.markedByName.size() >= 1 && data.markedByName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMarkRecord(data) {
+      return data.keys().hasAll([
+          'id', 'sid', 'classDiv', 'type', 'subject', 'obtained', 'total',
+          'remarks', 'date', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'sid', 'classDiv', 'type', 'subject', 'obtained', 'total',
+          'remarks', 'date', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.sid)
+        && data.classDiv is string && data.classDiv.size() >= 1 && data.classDiv.size() <= 20
+        && data.type in ['CT', 'UT', 'HY', 'FY', 'PT']
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80
+        && (data.obtained is int || data.obtained is float) && data.obtained >= 0
+        && (data.total is int || data.total is float) && data.total > 0
+        && data.obtained <= data.total
+        && data.remarks is string && data.remarks.size() <= 200
+        && isValidDateStr(data.date)
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeeStructure(data) {
+      return data.keys().hasAll(['id', 'cls', 'label', 'amount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'cls', 'label', 'amount', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.cls is string && data.cls.size() >= 1 && data.cls.size() <= 20
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 100
+        && (data.amount is int || data.amount is float) && data.amount > 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeeEntry(data) {
+      return data.keys().hasAll([
+          'id', 'sid', 'classDiv', 'label', 'amount', 'period', 'paid',
+          'note', 'date', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'sid', 'classDiv', 'label', 'amount', 'period', 'paid',
+          'note', 'date', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.sid)
+        && data.classDiv is string && data.classDiv.size() >= 1 && data.classDiv.size() <= 20
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 100
+        && (data.amount is int || data.amount is float) && data.amount > 0
+        && data.period is string && data.period.size() <= 60
+        && data.paid is bool
+        && data.note is string && data.note.size() <= 200
+        && isValidDateStr(data.date)
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /portalConfig/{configId} {
+      allow get: if configId == 'principal';
+      allow list: if false;
+      allow create: if configId == 'principal' && isValidPrincipalConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if configId == 'principal' && isValidPrincipalConfig(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'passwordHash', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /portalAccounts/{accountKey} {
+      allow get: if isValidId(accountKey);
+      allow list: if false;
+      allow create: if isValidId(accountKey) && isValidPortalAccount(incoming())
+        && incoming().accountKey == accountKey
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(accountKey) && isValidPortalAccount(incoming())
+        && incoming().accountKey == existing().accountKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'role', 'targetId', 'assignedClass', 'displayName', 'secretHash', 'active', 'updatedAt'
+        ]);
+      allow delete: if isValidId(accountKey);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(userId) && isValidUserSession(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidUserSession(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'role', 'targetId', 'assignedClass', 'accountKey', 'sessionProof', 'active', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId);
+    }
+
+    match /classes/{classId} {
+      allow get: if isValidId(classId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(classId) && isValidSchoolClass(incoming())
+        && incoming().id == classId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(classId) && isValidSchoolClass(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'divs', 'updatedAt']);
+      allow delete: if isValidId(classId);
+    }
+
+    match /supervisors/{supervisorId} {
+      allow get: if isValidId(supervisorId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(supervisorId) && isValidSupervisor(incoming())
+        && incoming().id == supervisorId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(supervisorId) && isValidSupervisor(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'username', 'active', 'updatedAt']);
+      allow delete: if isValidId(supervisorId);
+    }
+
+    match /teachers/{teacherId} {
+      allow get: if isValidId(teacherId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(teacherId) && isValidTeacher(incoming())
+        && incoming().id == teacherId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(teacherId) && isValidTeacher(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'username', 'assignedClass', 'active', 'updatedAt']);
+      allow delete: if isValidId(teacherId);
+    }
+
+    match /students/{studentId} {
+      allow get: if isValidId(studentId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(studentId) && isValidStudent(incoming())
+        && incoming().id == studentId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId) && isValidStudent(incoming())
+        && incoming().id == existing().id
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'grNo', 'username', 'uidNo', 'penNo', 'name', 'cls', 'div', 'classDiv',
+          'dob', 'admNo', 'fatherName', 'motherName', 'mobile', 'mobile2', 'address', 'photo', 'updatedAt'
+        ]);
+      allow delete: if isValidId(studentId);
+    }
+
+    match /subjects/{subjectId} {
+      allow get: if isValidId(subjectId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(subjectId) && isValidSubject(incoming())
+        && incoming().id == subjectId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(subjectId) && isValidSubject(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['cls', 'name', 'updatedAt']);
+      allow delete: if isValidId(subjectId);
+    }
+
+    match /attendance/{attId} {
+      allow get: if isValidId(attId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(attId) && isValidAttendanceRecord(incoming())
+        && incoming().id == attId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(attId) && isValidAttendanceRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().sid == existing().sid
+        && incoming().date == existing().date
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'classDiv', 'ok', 'markedBy', 'markedByName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(attId);
+    }
+
+    match /marks/{markId} {
+      allow get: if isValidId(markId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(markId) && isValidMarkRecord(incoming())
+        && incoming().id == markId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(markId) && isValidMarkRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().sid == existing().sid
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'classDiv', 'type', 'subject', 'obtained', 'total', 'remarks', 'date', 'updatedAt'
+        ]);
+      allow delete: if isValidId(markId);
+    }
+
+    match /feeStructures/{fsId} {
+      allow get: if isValidId(fsId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(fsId) && isValidFeeStructure(incoming())
+        && incoming().id == fsId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(fsId) && isValidFeeStructure(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['cls', 'label', 'amount', 'updatedAt']);
+      allow delete: if isValidId(fsId);
+    }
+
+    match /fees/{feeId} {
+      allow get: if isValidId(feeId);
+      allow list: if request.query.limit != null && request.query.limit <= 2000;
+      allow create: if isValidId(feeId) && isValidFeeEntry(incoming())
+        && incoming().id == feeId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(feeId) && isValidFeeEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().sid == existing().sid
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'classDiv', 'label', 'amount', 'period', 'paid', 'note', 'date', 'updatedAt'
+        ]);
+      allow delete: if isValidId(feeId);
+    }
+  }
+}

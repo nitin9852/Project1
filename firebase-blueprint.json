@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "UserSession": {
+      "title": "UserSession",
+      "description": "Registered portal user session and RBAC binding.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["principal", "supervisor", "teacher", "student"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedClass": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "accountKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionProof": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "targetId", "assignedClass", "accountKey", "sessionProof", "active", "createdAt", "updatedAt"]
+    },
+    "PrincipalConfig": {
+      "title": "PrincipalConfig",
+      "description": "Principal login credentials and profile stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "passwordHash": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "username", "displayName", "passwordHash", "updatedAt"]
+    },
+    "PortalAccount": {
+      "title": "PortalAccount",
+      "description": "Portal account credential lookup record for Supervisors, Teachers, and Students.",
+      "type": "object",
+      "properties": {
+        "accountKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["principal", "supervisor", "teacher", "student"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedClass": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "secretHash": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["accountKey", "role", "targetId", "assignedClass", "displayName", "secretHash", "active", "updatedAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "Academic class and its divisions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "divs": { "type": "array", "description": "Division codes up to 20 items" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "divs", "createdAt", "updatedAt"]
+    },
+    "Supervisor": {
+      "title": "Supervisor",
+      "description": "Supervisor account managed by the Principal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "username": { "type": "string", "minLength": 2, "maxLength": 60, "pattern": "^[a-z0-9_.\\-]+$" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "username", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Teacher record with separate login username and assigned class.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "username": { "type": "string", "minLength": 2, "maxLength": 60, "pattern": "^[a-z0-9_.\\-]+$" },
+        "assignedClass": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "username", "assignedClass", "active", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student record with GR No.-generated username, UID, and PEN numbers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "username": { "type": "string", "minLength": 2, "maxLength": 60, "pattern": "^[A-Z0-9_\\-]+$" },
+        "uidNo": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "penNo": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "cls": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "div": { "type": "string", "minLength": 1, "maxLength": 6 },
+        "classDiv": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "dob": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "admNo": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "fatherName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "motherName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "mobile": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "mobile2": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "address": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "photo": { "type": "string", "minLength": 0, "maxLength": 45000 },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "grNo", "username", "uidNo", "penNo", "name", "cls", "div", "classDiv", "dob", "admNo", "fatherName", "motherName", "mobile", "mobile2", "address", "photo", "addedBy", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Subject assigned to a class division.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cls": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "cls", "name", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Real-time daily attendance record per student.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "classDiv": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "ok": { "type": "boolean" },
+        "markedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "markedByName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sid", "studentName", "classDiv", "date", "ok", "markedBy", "markedByName", "createdAt", "updatedAt"]
+    },
+    "MarkRecord": {
+      "title": "MarkRecord",
+      "description": "Student exam mark entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classDiv": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "type": { "type": "string", "enum": ["CT", "UT", "HY", "FY", "PT"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "obtained": { "type": "number" },
+        "total": { "type": "number" },
+        "remarks": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sid", "classDiv", "type", "subject", "obtained", "total", "remarks", "date", "addedBy", "createdAt", "updatedAt"]
+    },
+    "FeeStructure": {
+      "title": "FeeStructure",
+      "description": "Principal-managed fee type and amount per class.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cls": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "amount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "cls", "label", "amount", "createdAt", "updatedAt"]
+    },
+    "FeeEntry": {
+      "title": "FeeEntry",
+      "description": "Student fee billing and payment status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classDiv": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "amount": { "type": "number" },
+        "period": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "paid": { "type": "boolean" },
+        "note": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sid", "classDiv", "label", "amount", "period", "paid", "note", "date", "addedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSession" },
+      "description": "Active portal user sessions and registered devices."
+    },
+    "/portalConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PrincipalConfig" },
+      "description": "Principal login configuration."
+    },
+    "/portalAccounts/{accountKey}": {
+      "schema": { "$ref": "#/entities/PortalAccount" },
+      "description": "Portal account credentials index for Supervisor, Teacher, and Student login."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/SchoolClass" },
+      "description": "Classes and divisions."
+    },
+    "/supervisors/{supervisorId}": {
+      "schema": { "$ref": "#/entities/Supervisor" },
+      "description": "Supervisor accounts created and managed by Principal."
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Teacher accounts and assigned classes."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student master records including GR No.-generated username, UID, and PEN numbers."
+    },
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "Class-wise subject definitions."
+    },
+    "/attendance/{attId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Real-time daily attendance records."
+    },
+    "/marks/{markId}": {
+      "schema": { "$ref": "#/entities/MarkRecord" },
+      "description": "Student examination marks."
+    },
+    "/feeStructures/{fsId}": {
+      "schema": { "$ref": "#/entities/FeeStructure" },
+      "description": "Principal-managed fee structures per class."
+    },
+    "/fees/{feeId}": {
+      "schema": { "$ref": "#/entities/FeeEntry" },
+      "description": "Student fee ledger and payment statuses."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SDA School Portal",
+  "description": "Real-time Seventh-day Adventist school management system for Principal, Supervisors, Teachers, Students, and Parents.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
